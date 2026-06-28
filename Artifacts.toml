@@ -1,0 +1,6 @@
+[cmblensing_data]
+git-tree-sha1 = "65d98740290a3d82fbcd37696fadda9595cadbad"
+
+    [[cmblensing_data.download]]
+    url = "https://zenodo.org/records/20988430/files/act_planck_spt3g_lensing_data.tar.xz?download=1"
+    sha256 = "b09b7586736e4c886909c0534468db52887d39c33560f81e5a231c7c6ddf1f55"
