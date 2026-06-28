@@ -6,6 +6,7 @@ Supports both lensing-only mode and dynamic runtime CMB corrections.
 Input is the CMB lensing potential spectrum C_ℓ^ϕϕ (cl_pp) starting at ℓ = 0.
 """
 
+# TODO: Extract shared Gaussian likelihood infrastructure into a common package
 # Helper functions for Gaussian likelihood computations
 function gaussian_chi2(cov_chol::Cholesky, δ::AbstractVector)
     y = cov_chol.L \ δ
@@ -53,6 +54,9 @@ function julia_standardize(ls, cls, trim_lmax; lbuffer=2, extra_dims="y")
     cstart = Int(ls[1])
     nlen = trim_lmax + lbuffer
     cend = nlen - cstart
+    if cend <= 0
+        error("Target length nlen=$nlen is not greater than starting multipole cstart=$cstart")
+    end
     
     if extra_dims == "xyy"
         out = zeros(size(cls, 1), nlen, nlen)
@@ -82,7 +86,7 @@ Pre-computed data structure for the ACT DR6 + Planck + SPT-3G joint lensing like
 
 # Fields
 - `data_vector::Vector{Float64}`: combined observed lensing band powers (length 35)
-- `cov_chol::Cholesky{Float64, Matrix{Float64}}`: Cholesky factorisation of the covariance matrix
+- `cov_chol::Cholesky{Float64, Matrix{Float64}}`: Cholesky factorisation of the covariance matrix. Note: the covariance is treated as a fixed data constant and is not parameterized or differentiated.
 - `binmat_act::Matrix{Float64}`: binning matrix mapping cl_kk[0:2999] to ACT baseline bins (shape 10 x 3000)
 - `binmat_planck::Matrix{Float64}`: binning matrix mapping cl_kk[0:2999] to Planck bins (shape 9 x 3000)
 - `binmat_spt::Matrix{Float64}`: binning matrix mapping cl_kk[0:3101] to SPT bins (shape 16 x 3102)
@@ -169,16 +173,9 @@ function ACTPlanckSPTLensing(data_dir::AbstractString; load_corrections::Bool=fa
 
     # Find like_corrs directory
     lensing_data_dir = dirname(dirname(data_dir))
-    like_corrs_dir = if isdir(joinpath(lensing_data_dir, "like_corrs"))
-        joinpath(lensing_data_dir, "like_corrs")
-    else
-        # Try local developer dev path fallback relative to package root
-        dev_dir = joinpath(pkgdir(@__MODULE__), "..", "cmbliteplay", "_sources", "spt_act_likelihood", "act_dr6_spt_lenslike", "data", "v1.2", "like_corrs")
-        if isdir(dev_dir)
-            dev_dir
-        else
-            error("like_corrs directory not found under $lensing_data_dir or $dev_dir")
-        end
+    like_corrs_dir = joinpath(lensing_data_dir, "like_corrs")
+    if !isdir(like_corrs_dir)
+        error("like_corrs directory not found under $lensing_data_dir")
     end
 
     # 1. Load fiducial lensed CMB spectra
