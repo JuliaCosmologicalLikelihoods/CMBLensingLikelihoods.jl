@@ -14,6 +14,7 @@ using Artifacts
 
 # Include the lensing implementation
 include("lensing.jl")
+include("prepared.jl")
 
 # Ref for pre-loaded baseline lensing likelihood
 const ACT_PLANCK_SPT_LENSING = Ref{ACTPlanckSPTLensing}()
@@ -35,6 +36,7 @@ end
 
 # Exports
 export ACTPlanckSPTLensing
+export PreparedLensingLikelihood, prepare_likelihood
 export loglike, chi2, build_model_vector, pp_to_kk
 
 end # module CMBLensingLikelihoods

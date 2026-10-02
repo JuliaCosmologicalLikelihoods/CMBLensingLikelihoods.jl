@@ -61,7 +61,33 @@ cl_bb = zeros(4001)
 lnL = loglike(like_corr, cl_pp, cl_tt, cl_ee, cl_te, cl_bb)
 ```
 
-### 3. Automatic Differentiation
+### 3. Pre-binned evaluation for repeated inference
+
+Prepare the fixed response matrices once, then use the same spectrum API:
+
+```julia
+original = ACTPlanckSPTLensing(load_corrections=true)
+prepared = prepare_likelihood(original; act_calib=false,
+    do_norm_corr=true, do_N1kk_corr=true, do_N1cmb_corr=true)
+
+lnL = loglike(prepared, cl_pp, cl_tt, cl_ee, cl_te, cl_bb)
+bandpowers = build_model_vector(prepared, cl_pp, cl_tt, cl_ee, cl_te, cl_bb)
+```
+
+Preparation contracts the full correction matrices into the ACT/Planck bins.
+This is an algebraic rearrangement, not an approximation to the spectra or
+covariance. The original likelihood and its runtime keyword API are unchanged.
+The prepared object binds the correction options at construction: create another
+object to change them. The ACT calibration factor is still evaluated from each
+input TT spectrum when enabled, and remains differentiable.
+
+The prepared object owns small copies of its data and does not retain the full
+correction matrices. Treat its arrays as read-only; evaluations use no shared
+mutable workspace. The original object can be released when full multipole-space
+corrections are no longer needed. Omitting any primary spectrum retains the
+original baseline-only fallback. Inputs remain raw `C_ell` beginning at ell=0.
+
+### 4. Automatic Differentiation
 
 You can compute gradients of the lensing likelihoods using any supported Julia AD backend:
 
@@ -102,4 +128,3 @@ grad = g_enzyme(p_reactant)
 ## License
 
 This project is licensed under the MIT License.
-

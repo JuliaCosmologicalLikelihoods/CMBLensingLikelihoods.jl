@@ -63,6 +63,9 @@ function f_lens_corr_calib_global(p)
     return chi2(GLOBAL_LIKE_LENS_CORR, cl_pp, cl_tt, cl_ee, cl_te, GLOBAL_CL_BB_LENS; act_calib=true)
 end
 
+include("prepared.jl")
+test_prepared(GLOBAL_LIKE_LENS_CORR)
+include("prepared_backends.jl")
 
 @testset "CMBLensingLikelihoods Tests" begin
 
